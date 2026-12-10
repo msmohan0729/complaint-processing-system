@@ -1,0 +1,12 @@
+Call log transcript summary - Inbound support line
+Date: 05 November 2026
+Caller: Mr. Ravi Kulkarni
+Callback number: +91 91234 56780
+
+Mr. Kulkarni called about his order of a BrightHome microwave oven (order ORD-781104). The order
+was promised for delivery on 28 October 2026 but has not arrived. The tracking page has shown
+"In transit" for 9 days. He said he has called twice before and nobody called him back.
+He did not provide an email address.
+
+Agent action: Raised an internal query with the logistics partner. No delivery date
+confirmed yet. Customer is frustrated and expects an update within 48 hours.

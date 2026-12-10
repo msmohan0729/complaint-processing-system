@@ -1,0 +1,17 @@
+{
+  "source_file": "complaint_004.docx",
+  "extraction": {
+    "customer_name": "Sneha Iyer",
+    "email": "sneha.iyer@example.com",
+    "phone": null,
+    "product_or_service": "BrightHome store at Koramangala",
+    "complaint_category": "Service Quality",
+    "issue_description": "The customer visited the BrightHome store to ask about an exchange offer, but the staff member was rude, ignored her questions, and told her to check the website. After waiting 40 minutes, she left without help.",
+    "resolution_provided": null,
+    "is_complaint": true,
+    "escalation_required": true,
+    "supporting_document_available": true,
+    "case_status": "Open"
+  },
+  "grounding_warnings": []
+}

@@ -1,0 +1,17 @@
+{
+  "source_file": "complaint_007.txt",
+  "extraction": {
+    "customer_name": "Meera Nair",
+    "email": "meera.nair@example.com",
+    "phone": "+91 90080 12121",
+    "product_or_service": "BrightHome 1.5 ton split AC",
+    "complaint_category": "Delivery",
+    "issue_description": "The customer ordered a 1.5 ton split AC but received an incorrect 1 ton window AC. The customer has photos of the box label and invoice confirming the error and requests an urgent replacement.",
+    "resolution_provided": null,
+    "is_complaint": true,
+    "escalation_required": true,
+    "supporting_document_available": true,
+    "case_status": "Open"
+  },
+  "grounding_warnings": []
+}

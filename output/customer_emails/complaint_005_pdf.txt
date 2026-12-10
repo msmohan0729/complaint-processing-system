@@ -1,0 +1,11 @@
+To: fatima.sheikh@example.com
+Subject: Update regarding your BrightHome Connect fibre plan
+
+Dear Fatima Sheikh,
+
+We understand that you are experiencing evening internet connection drops and speeds below 5 Mbps on your BrightHome Connect 100 Mbps fibre plan between 7 PM and 11 PM, which is impacting your working hours.
+
+Remote line diagnostics found high signal loss on the fibre line, and a field technician visit has been scheduled for 08 November 2026 between 10 AM and 1 PM.
+
+Sincerely,
+BrightHome Electronics Customer Support Team

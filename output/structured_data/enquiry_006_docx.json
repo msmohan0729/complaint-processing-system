@@ -1,0 +1,17 @@
+{
+  "source_file": "enquiry_006.docx",
+  "extraction": {
+    "customer_name": "Karan Singh",
+    "email": "karan.singh@example.com",
+    "phone": "+91 98860 77889",
+    "product_or_service": "BrightHome refrigerator (model BH-FR320)",
+    "complaint_category": "General Enquiry",
+    "issue_description": "The customer is inquiring about purchasing an extended warranty for an additional two years for their BrightHome refrigerator and wants to know the process.",
+    "resolution_provided": null,
+    "is_complaint": false,
+    "escalation_required": false,
+    "supporting_document_available": false,
+    "case_status": "Open"
+  },
+  "grounding_warnings": []
+}
