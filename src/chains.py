@@ -14,12 +14,15 @@ from .schemas import CaseExtraction, CaseSummary, CustomerEmail
 
 @dataclass(frozen=True)
 class WorkflowChains:
+    """The two runnables the workflow calls for each document: extraction first, then generation."""
+
     extraction: Runnable    # {file_name, document_text} -> CaseExtraction
     generation: Runnable    # {extraction_json, document_text, company_name}
                             #   -> {"email": CustomerEmail, "summary": CaseSummary}
 
 
 def build_chains(settings: Settings) -> WorkflowChains:
+    """Build the extraction chain and the parallel email + summary chain, each wrapped in the retry policy."""
     llm = build_llm(settings)
 
     extraction_chain = EXTRACTION_PROMPT | llm.with_structured_output(CaseExtraction)

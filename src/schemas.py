@@ -9,6 +9,8 @@ from pydantic import BaseModel, Field
 
 
 class ComplaintCategory(str, Enum):
+    """The categories a case can be filed under. The model must pick one of these."""
+
     BILLING = "Billing"
     PRODUCT_DEFECT = "Product Defect"
     DELIVERY = "Delivery"
@@ -20,6 +22,8 @@ class ComplaintCategory(str, Enum):
 
 
 class CaseStatus(str, Enum):
+    """The status a case can have, based only on what the document says."""
+
     OPEN = "Open"
     IN_PROGRESS = "In Progress"
     RESOLVED = "Resolved"
@@ -97,6 +101,8 @@ class CaseSummary(BaseModel):
 
 
 class ProcessingStatus(str, Enum):
+    """Whether the app managed to process a document, not the status of the customer's case."""
+
     SUCCESS = "SUCCESS"
     FAILED = "FAILED"
 

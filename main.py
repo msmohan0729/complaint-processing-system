@@ -24,6 +24,7 @@ logger = logging.getLogger("main")
 
 
 def parse_args() -> argparse.Namespace:
+    """Read the optional command-line overrides for the data folder, output folder and worker count."""
     parser = argparse.ArgumentParser(description="AI Customer Complaint & Case Processing System")
     parser.add_argument("--data", help="Folder containing input documents (default: data/)")
     parser.add_argument("--output", help="Folder for generated outputs (default: output/)")
@@ -32,6 +33,12 @@ def parse_args() -> argparse.Namespace:
 
 
 def main() -> int:
+    """Run the whole batch: load settings, process every document, write the report.
+
+    Returns the process exit code: 0 if at least one document succeeded (or there was
+    nothing to process), 1 if all failed, 2 for a configuration problem or a missing
+    data folder.
+    """
     args = parse_args()
     try:
         settings = load_settings(args.data, args.output, args.workers)

@@ -20,6 +20,8 @@ REPORT_COLUMNS = [
 
 
 class OutputWriter:
+    """Writes each document's JSON, email and summary files, and the combined CSV report."""
+
     def __init__(self, output_dir: Path):
         self.output_dir = output_dir
         self.structured_dir = output_dir / "structured_data"
@@ -66,6 +68,7 @@ class OutputWriter:
         return "Yes" if value else "No"
 
     def write_report(self, results: list[ProcessingResult]) -> Path:
+        """Write final_report.csv with one row per document, failures included, and return its path."""
         report_path = self.output_dir / "final_report.csv"
         # utf-8-sig adds a BOM so Excel opens the file as UTF-8 (otherwise ₹ and names get garbled).
         with report_path.open("w", newline="", encoding="utf-8-sig") as handle:

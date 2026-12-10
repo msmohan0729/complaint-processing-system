@@ -16,6 +16,7 @@ class ConfigError(RuntimeError):
 
 
 def _int_env(name: str, default: int) -> int:
+    """Read an integer environment variable, raising ConfigError if it isn't a whole number."""
     raw = os.getenv(name, str(default)).strip()
     try:
         return int(raw)
@@ -24,6 +25,7 @@ def _int_env(name: str, default: int) -> int:
 
 
 def _float_env(name: str, default: float) -> float:
+    """Read a numeric environment variable, raising ConfigError if it isn't a number."""
     raw = os.getenv(name, str(default)).strip()
     try:
         return float(raw)
@@ -33,6 +35,8 @@ def _float_env(name: str, default: float) -> float:
 
 @dataclass(frozen=True)
 class Settings:
+    """All configuration for one run, read from .env (see .env.example for what each value means)."""
+
     google_api_key: str
     model_name: str
     temperature: float

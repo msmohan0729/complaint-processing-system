@@ -20,6 +20,8 @@ class DocumentLoadError(Exception):
 
 @dataclass(frozen=True)
 class LoadedDocument:
+    """A file's path together with the cleaned text extracted from it."""
+
     path: Path
     text: str
 
@@ -49,6 +51,7 @@ def list_documents(data_dir: Path) -> list[Path]:
 
 
 def _read_txt(path: Path) -> str:
+    """Read a text file as UTF-8, falling back to Latin-1 for files saved in an older encoding."""
     try:
         return path.read_text(encoding="utf-8")
     except UnicodeDecodeError:
@@ -57,6 +60,7 @@ def _read_txt(path: Path) -> str:
 
 
 def _read_pdf(path: Path) -> str:
+    """Join the text of every page of a PDF. Raises DocumentLoadError for password-protected files."""
     reader = PdfReader(str(path))
     if reader.is_encrypted:
         raise DocumentLoadError("PDF is password protected")
@@ -64,6 +68,7 @@ def _read_pdf(path: Path) -> str:
 
 
 def _read_docx(path: Path) -> str:
+    """Read a Word file's paragraphs, then its tables, one row per line with cells separated by ' | '."""
     doc = DocxDocument(str(path))
     parts = [p.text for p in doc.paragraphs]
     for table in doc.tables:

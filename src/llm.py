@@ -39,6 +39,7 @@ class EmptyLLMResponseError(RuntimeError):
 
 
 def build_llm(settings: Settings) -> ChatGoogleGenerativeAI:
+    """Create the Gemini chat model from the settings (model name, API key, temperature)."""
     return ChatGoogleGenerativeAI(
         model=settings.model_name,
         google_api_key=settings.google_api_key,
@@ -49,6 +50,7 @@ def build_llm(settings: Settings) -> ChatGoogleGenerativeAI:
 
 
 def _is_retryable(exc: BaseException) -> bool:
+    """Return False for errors that will fail again however often we retry (bad key, unknown model)."""
     message = str(exc).lower()
     return not any(marker in message for marker in _NON_RETRYABLE_MARKERS)
 

@@ -128,10 +128,12 @@ Meera Nair
 
 
 def write_txt(path: Path, text: str) -> None:
+    """Save the sample text as a plain .txt file."""
     path.write_text(text + "\n", encoding="utf-8")
 
 
 def write_docx(path: Path, text: str) -> None:
+    """Save the sample as a Word file, using the first line as the heading."""
     doc = Document()
     lines = text.splitlines()
     doc.add_heading(lines[0], level=1)
@@ -141,6 +143,7 @@ def write_docx(path: Path, text: str) -> None:
 
 
 def write_pdf(path: Path, text: str) -> None:
+    """Save the sample as a PDF, using the first line as the title and blank lines as spacing."""
     styles = getSampleStyleSheet()
     lines = text.splitlines()
     story = [Paragraph(lines[0], styles["Title"]), Spacer(1, 12)]
@@ -153,6 +156,7 @@ WRITERS = {".txt": write_txt, ".docx": write_docx, ".pdf": write_pdf}
 
 
 def main() -> None:
+    """Recreate all sample documents in data/, plus one deliberately corrupt PDF for testing errors."""
     DATA_DIR.mkdir(exist_ok=True)
     for name, text in SAMPLES.items():
         path = DATA_DIR / name

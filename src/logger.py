@@ -10,6 +10,7 @@ LOG_FORMAT = "%(asctime)s | %(levelname)-7s | %(threadName)-12s | %(name)s | %(m
 
 
 def setup_logging(log_dir: Path, level: str = "INFO") -> None:
+    """Send log messages to the console and to logs/run.log (rotated at about 2 MB, 3 backups kept)."""
     log_dir.mkdir(parents=True, exist_ok=True)
     formatter = logging.Formatter(LOG_FORMAT, datefmt="%Y-%m-%d %H:%M:%S")
 

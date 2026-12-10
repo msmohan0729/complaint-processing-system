@@ -21,6 +21,8 @@ logger = logging.getLogger(__name__)
 
 
 class CaseWorkflow:
+    """Runs the full pipeline for one document: load, extract, write email and summary, check."""
+
     def __init__(self, chains: WorkflowChains, settings: Settings):
         self.chains = chains
         self.settings = settings
