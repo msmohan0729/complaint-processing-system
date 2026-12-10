@@ -52,7 +52,7 @@ class OutputWriter:
             f"# Case Summary: {result.source_file}\n\n"
             f"**Priority:** {s.priority}  \n"
             f"**Category:** {result.extraction.complaint_category.value}  \n"
-            f"**Escalation required:** {'Yes' if result.extraction.escalation_required else 'No'}\n\n"
+            f"**Escalation required:** {self._yes_no(result.extraction.escalation_required)}\n\n"
             f"## Case Overview\n{s.case_overview}\n\n"
             f"## Key Issue\n{s.key_issue}\n\n"
             f"## Action Taken\n{s.action_taken}\n\n"
@@ -67,6 +67,7 @@ class OutputWriter:
 
     def write_report(self, results: list[ProcessingResult]) -> Path:
         report_path = self.output_dir / "final_report.csv"
+        # utf-8-sig adds a BOM so Excel opens the file as UTF-8 (otherwise ₹ and names get garbled).
         with report_path.open("w", newline="", encoding="utf-8-sig") as handle:
             writer = csv.DictWriter(handle, fieldnames=REPORT_COLUMNS)
             writer.writeheader()

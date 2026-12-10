@@ -20,6 +20,7 @@ _PATTERNS = {
 
 
 def _normalise(text: str) -> str:
+    # Ignore spacing, commas and hyphens so "+91 98765-43210" matches "+919876543210".
     return re.sub(r"[\s,\-]", "", text).lower()
 
 

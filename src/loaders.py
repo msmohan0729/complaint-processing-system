@@ -52,6 +52,7 @@ def _read_txt(path: Path) -> str:
     try:
         return path.read_text(encoding="utf-8")
     except UnicodeDecodeError:
+        # Older Windows tools (e.g. Notepad's "ANSI") don't save as UTF-8.
         return path.read_text(encoding="latin-1")
 
 

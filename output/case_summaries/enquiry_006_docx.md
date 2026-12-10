@@ -5,10 +5,10 @@
 **Escalation required:** No
 
 ## Case Overview
-Customer Karan Singh reached out with an enquiry regarding the purchase of a two-year extended warranty for their BrightHome refrigerator (model BH-FR320). The appliance is currently functioning normally and the customer is solely seeking additional coverage options.
+Customer Karan Singh inquired about purchasing an extended warranty for an additional two years for their BrightHome refrigerator (model BH-FR320). The customer confirmed the appliance is working fine and is only seeking information on extra coverage.
 
 ## Key Issue
-Customer is requesting information on how to purchase an extended warranty for their refrigerator.
+Customer is requesting information on how to purchase an extended warranty.
 
 ## Action Taken
 No action recorded
@@ -17,4 +17,4 @@ No action recorded
 Open
 
 ## Recommended Next Action
-Email the customer the extended warranty plans, pricing, and purchase instructions for model BH-FR320.
+Send the customer the available extended warranty plans, pricing, and the enrollment process for model BH-FR320.

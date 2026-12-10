@@ -9,12 +9,14 @@ A batch LLM workflow that reads customer complaint documents (`.txt`, `.pdf`, `.
 
 It then combines the results into a single CSV report.
 
+I picked complaint handling because it's a very "real" use case: the input is messy and comes in every format, but the output has to be consistent and, above all, must not make things up. A reply that promises a refund nobody approved is worse than no reply at all, so a lot of this project is about keeping the model honest.
+
 ---
 
-## 1. Problem Statement
+## Problem Statement
 Support teams get complaints in many formats: emailed forms, call-log transcripts, PDFs and Word documents. Reading each one, recording the details, writing a reply and briefing management takes a lot of manual work and isn't done the same way every time. The goal is to automate this with an LLM while keeping the output **structured, grounded in the source document and auditable**.
 
-## 2. Solution Overview
+## Solution Overview
 - **Ingestion:** every supported file in `data/` is found and its text extracted. Unsupported, corrupt or empty files are logged and skipped without stopping the run.
 - **Three separate LLM tasks** run for each document (not one big prompt):
 
@@ -28,7 +30,7 @@ Support teams get complaints in many formats: emailed forms, call-log transcript
 - **Grounding guardrail:** after generation, a deterministic check flags any amount, email address, phone number or reference ID in the email that does **not** appear in the source document. Flags go to the log and the CSV.
 - **Reliability:** every LLM call retries with exponential backoff (for rate limits, timeouts and malformed output), and each retry is logged. A document that still fails is marked `FAILED` in the report; the batch continues.
 
-## 3. Architecture
+## Architecture
 
 ```mermaid
 flowchart TD
@@ -68,7 +70,7 @@ data/*.txt|pdf|docx
                └─ final_report.csv
 ```
 
-## 4. Technology Stack
+## Technology Stack
 | Purpose | Technology |
 |---|---|
 | Language | Python 3.10+ |
@@ -82,7 +84,7 @@ data/*.txt|pdf|docx
 | Tests | `unittest` with fake LLM chains (offline) |
 | Sample data | `reportlab` (generates the sample PDFs) |
 
-## 5. Project Structure
+## Project Structure
 ```
 complaint-processing-system/
 ├── main.py                    # CLI entry point (batch run)
@@ -106,7 +108,7 @@ complaint-processing-system/
 └── README.md
 ```
 
-## 6. Setup
+## Setup
 
 **Prerequisites:** Python 3.10+, a free Gemini API key from <https://aistudio.google.com/apikey>.
 
@@ -133,7 +135,7 @@ cp .env.example .env            # Windows: copy .env.example .env
 | `DATA_DIR` / `OUTPUT_DIR` / `LOG_DIR` | no | `data` / `output` / `logs` | Folders |
 | `LOG_LEVEL` | no | `INFO` | Logging level |
 
-## 7. How to Run
+## How to Run
 ```bash
 python main.py                         # process everything in data/
 python main.py --workers 3             # override parallelism
@@ -143,7 +145,7 @@ python -m unittest discover -s tests -t . -v   # offline tests, no API key neede
 python scripts/make_sample_docs.py             # regenerate sample inputs
 ```
 
-## 8. Sample Input
+## Sample Input
 `data/` contains 8 fictional documents that cover different cases:
 
 | File | Format | Scenario | What it tests |
@@ -157,7 +159,7 @@ python scripts/make_sample_docs.py             # regenerate sample inputs
 | `complaint_007.txt` | TXT | Wrong item delivered (email format) | Contact details in the email header and signature |
 | `corrupted_008.pdf` | PDF | Invalid file | **Error handling**: reported as FAILED, batch continues |
 
-## 9. Sample Output
+## Sample Output
 After `python main.py`:
 ```
 output/
@@ -177,8 +179,8 @@ ERROR| worker_1 | src.workflow | [corrupted_008.pdf] file error: Could not read 
 INFO | MainThread | main | Done in 41.3s: 7 succeeded, 1 failed, 0 flagged for review.
 ```
 
-## 10. Key Design Decisions
-- **Three focused prompts instead of one large one:** each prompt is simpler, easier to test and gives more reliable output. The email and summary use the *validated* extraction, so they build on clean, structured facts.
+## Why I built it this way
+- **Three focused prompts instead of one large one:** a single "do everything" prompt was tempting, but smaller prompts are easier to test and debug, and the output is more reliable. The email and summary use the *validated* extraction, so they build on clean, structured facts.
 - **Structured output through Pydantic** (`llm.with_structured_output(Model)`): the app never saves raw LLM text. Enums restrict category and status to known values, and optional fields allow `null` rather than a guess.
 - **Parallelism at two levels:** email and summary run together within a document, and documents run concurrently in a thread pool. Worker count is configurable to stay inside free-tier rate limits.
 - **Defence in depth against hallucination:** prompt rules ("never invent refunds, dates, ticket numbers…"), low temperature, the source document passed to every generation step, and a **deterministic grounding check** after generation.
@@ -186,10 +188,25 @@ INFO | MainThread | main | Done in 41.3s: 7 succeeded, 1 failed, 0 flagged for r
 - **Failure isolation:** `CaseWorkflow.process` never raises. Every failure becomes a `FAILED` row with the reason, so one bad file can't stop the batch. Non-retryable errors (invalid API key, unknown model) fail fast without retrying.
 - **Configuration over hard-coding:** model, concurrency, retries, folders and company name all come from `.env`.
 
-## 11. Limitations
+## Problems I ran into
+A few things that didn't go to plan, and what I changed because of them:
+
+- **The default model disappeared.** I started with `gemini-2.5-flash`, but with a newly created API key every call came back as `404 NOT_FOUND`: the model is no longer offered to new users. I switched to `gemini-3.5-flash-lite`, which is now the default.
+- **My retry logic made that worse.** The 404 was retried with backoff like any other error, so the run wasted about a minute before failing. "Model not found" / "no longer available" are now treated as permanent errors that fail immediately, and there's a unit test for it.
+- **Free-tier rate limits.** The free tier allows 15 requests per minute, and every document needs 3 calls. With 2 workers and 3 retries, two documents failed with `429 RESOURCE_EXHAUSTED` because the backoff (about 12 seconds in total) gave up before the minute was over. One worker and 5 retries (about 60 seconds of backoff) gets the whole sample batch through.
+- **Emails came out as one long paragraph.** The content was fine, but greeting, body and sign-off were all on one line. Asking for the layout explicitly in both the prompt and the Pydantic field description fixed it.
+
+## Limitations
 - Scanned or image-only PDFs have no text layer and are reported as FAILED (no OCR).
 - The grounding check is pattern-based (amounts, emails, phones, IDs). It can't catch every unsupported claim written in prose.
 - Category and priority come from the LLM, so borderline cases may vary slightly between runs.
 - The Gemini free tier has per-minute request limits (15 requests/minute for `gemini-3.5-flash-lite` at the time of writing). Each document needs 3 requests, so batches are slowed by backoff. Keep `MAX_WORKERS` low and `MAX_RETRIES` at 5 or more; with fewer retries, documents can be marked FAILED before the limit resets.
 - Very long documents are truncated to `MAX_INPUT_CHARS` rather than chunked.
 - Emails are drafts for a human to review; nothing is sent automatically.
+- The exact wording of emails changes between runs, so a detail (for example, that a case was escalated) can appear in one run and be left out in the next.
+
+## What I'd do next
+- OCR for scanned PDFs (e.g. Tesseract), since real complaint attachments are often photos or scans.
+- Chunk long documents instead of truncating them.
+- Respect the `retryDelay` that Gemini returns with a 429, instead of guessing with exponential backoff.
+- A small review screen where an agent can approve or edit the email before it's sent.

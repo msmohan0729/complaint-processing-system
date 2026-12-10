@@ -5,16 +5,16 @@
 **Escalation required:** No
 
 ## Case Overview
-Customer Priya Raman was charged twice for her BrightHome Smart TV order ORD-778812, seeing two debits of Rs 42,999 on her bank statement. The billing team verified the duplicate transaction and initiated a refund on 04 November 2026.
+Customer Priya Raman reported being charged twice for her BrightHome Smart TV 55" order on 01 November 2026. The billing team verified the duplicate transaction and initiated a refund of Rs 42,999 on 04 November 2026.
 
 ## Key Issue
 Customer was charged twice for a single Smart TV order.
 
 ## Action Taken
-Billing team verified the duplicate transaction and initiated a refund of Rs 42,999, informing the customer it will reflect in 5-7 working days.
+Billing team verified the duplicate transaction and initiated a refund of Rs 42,999 on 04 November 2026, informing the customer that it will reflect in 5-7 working days.
 
 ## Current Status
-Resolved - awaiting customer confirmation of refund receipt.
+Resolved
 
 ## Recommended Next Action
-Monitor the refund transaction in 7 working days to ensure successful credit to the customer's account.
+Monitor the refund transaction to ensure it is successfully credited to the customer's account after 7 working days.

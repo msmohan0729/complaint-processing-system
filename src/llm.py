@@ -19,7 +19,9 @@ from .config import Settings
 
 logger = logging.getLogger(__name__)
 
-# Errors that will not succeed on retry (bad key, unknown model, etc.).
+# Errors that will never succeed on retry (bad key, unknown model, etc.).
+# "not_found" / "no longer available" were added after gemini-2.5-flash started
+# returning 404 for new keys and the run spent a minute retrying it for nothing.
 _NON_RETRYABLE_MARKERS = (
     "api key not valid",
     "api_key_invalid",

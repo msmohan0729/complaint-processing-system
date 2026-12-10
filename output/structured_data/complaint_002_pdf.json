@@ -6,7 +6,7 @@
     "phone": "+91 99000 45678",
     "product_or_service": "BrightHome FrontLoad Washing Machine 8kg",
     "complaint_category": "Product Defect",
-    "issue_description": "The washing machine stopped spinning and showed error code E21 for the third time in two months. A technician visited twice and replaced the drain pump both times, but the problem returned and the machine produced a burning smell during the last cycle.",
+    "issue_description": "The washing machine stopped spinning and showed error code E21 for the third time in two months after previous repairs failed. During the last cycle, the machine also produced a burning smell.",
     "resolution_provided": null,
     "is_complaint": true,
     "escalation_required": true,

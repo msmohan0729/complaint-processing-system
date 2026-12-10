@@ -5,10 +5,10 @@
 **Escalation required:** Yes
 
 ## Case Overview
-Mr. Ravi Kulkarni contacted support regarding his delayed BrightHome microwave oven order, which missed its promised delivery date of 28 October 2026. The tracking status has been stuck on 'In transit' for nine days, and the customer is frustrated after two previous calls went without a callback.
+Mr. Ravi Kulkarni called regarding his delayed BrightHome microwave oven, which missed its October 28 delivery date and has been stuck in transit for nine days. This is his third call regarding the missing delivery, following two unreturned calls.
 
 ## Key Issue
-The customer's microwave oven delivery is severely delayed and the logistics status has been stagnant.
+The customer's order is delayed with tracking stuck for nine days, and previous callback requests were ignored.
 
 ## Action Taken
 Raised an internal query with the logistics partner.
@@ -17,4 +17,4 @@ Raised an internal query with the logistics partner.
 In Progress
 
 ## Recommended Next Action
-Follow up directly with the logistics partner to obtain a confirmed delivery date and contact Mr. Kulkarni with an update within the promised 48-hour window.
+Contact the logistics partner directly by phone to obtain an expedited status update and call the customer back within 48 hours as promised.

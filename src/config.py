@@ -58,6 +58,8 @@ def load_settings(data_dir: str | None = None, output_dir: str | None = None,
             "Gemini API key from https://aistudio.google.com/apikey"
         )
 
+    # Defaults are tuned for the Gemini free tier (15 requests/min, 3 requests per document):
+    # one worker, and enough retries that the backoff outlasts the one-minute window.
     workers = max_workers if max_workers is not None else _int_env("MAX_WORKERS", 1)
     if workers < 1:
         raise ConfigError("MAX_WORKERS must be at least 1")

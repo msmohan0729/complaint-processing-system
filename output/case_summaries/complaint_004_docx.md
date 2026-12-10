@@ -5,10 +5,10 @@
 **Escalation required:** Yes
 
 ## Case Overview
-Customer Sneha Iyer visited the BrightHome store in Koramangala regarding an exchange offer on 02 November 2026. She experienced rude behavior from staff, waited 40 minutes without assistance, and left the store unsatisfied. She has requested an escalation to the store manager and a formal apology.
+Customer Sneha Iyer visited the BrightHome Koramangala store on 02 November 2026 regarding an exchange offer. She experienced rude behavior from staff, waited 40 minutes without assistance, and has requested escalation to the store manager along with an apology.
 
 ## Key Issue
-Store staff displayed rude behavior and failed to assist the customer regarding an exchange offer.
+Staff unprofessionalism and poor customer service during an in-store visit.
 
 ## Action Taken
 Complaint logged.
@@ -17,4 +17,4 @@ Complaint logged.
 Open
 
 ## Recommended Next Action
-Forward the case and the customer's conversation recording to the Koramangala store manager for immediate review and follow up with an apology to the customer.
+Contact the store manager to review the recorded conversation and issue a formal apology to the customer.
