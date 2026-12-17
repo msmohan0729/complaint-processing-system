@@ -15,7 +15,7 @@ from .chains import WorkflowChains
 from .config import Settings
 from .loaders import DocumentLoadError, load_document, output_stem_for
 from .schemas import CaseExtraction, ProcessingResult, ProcessingStatus
-from .validators import check_extraction, check_grounding
+from .validators import check_extraction, check_grounding, check_summary_grounding
 
 logger = logging.getLogger(__name__)
 
@@ -56,7 +56,8 @@ class CaseWorkflow:
             logger.info("[%s] email and summary generated", path.name)
 
             warnings = check_extraction(extraction, document.text)
-            warnings += check_grounding(email.body + "\n" + email.subject, document.text)
+            warnings += check_grounding(email.body + "\n" + email.subject, document.text, target="email")
+            warnings += check_summary_grounding(summary, document.text)
             for warning in warnings:
                 logger.warning("[%s] grounding check: %s", path.name, warning)
 
@@ -81,15 +82,31 @@ class CaseWorkflow:
 
 
 def run_batch(workflow: CaseWorkflow, paths: list[Path], max_workers: int,
-              on_result: Optional[Callable[[ProcessingResult], None]] = None
+              on_result: Optional[Callable[[ProcessingResult], None]] = None,
+              existing_loader: Optional[Callable[[Path], Optional[ProcessingResult]]] = None,
               ) -> list[ProcessingResult]:
-    """Process documents concurrently; results are returned in input order."""
+    """Process documents concurrently; results are returned in input order.
+
+    If existing_loader is provided and returns a saved ProcessingResult for a path,
+    that document is reused immediately without calling the LLM (--skip-existing).
+    """
     results: dict[Path, ProcessingResult] = {}
-    with ThreadPoolExecutor(max_workers=max_workers, thread_name_prefix="worker") as pool:
-        futures = {pool.submit(workflow.process, path): path for path in paths}
-        for future in as_completed(futures):
-            result = future.result()
-            results[futures[future]] = result
-            if on_result:
-                on_result(result)
+    to_process: list[Path] = []
+
+    for path in paths:
+        reused = existing_loader(path) if existing_loader else None
+        if reused is not None:
+            logger.info("[%s] skipped (reusing existing output)", path.name)
+            results[path] = reused
+        else:
+            to_process.append(path)
+
+    if to_process:
+        with ThreadPoolExecutor(max_workers=max_workers, thread_name_prefix="worker") as pool:
+            futures = {pool.submit(workflow.process, path): path for path in to_process}
+            for future in as_completed(futures):
+                result = future.result()
+                results[futures[future]] = result
+                if on_result:
+                    on_result(result)
     return [results[path] for path in paths]

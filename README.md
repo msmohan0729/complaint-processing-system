@@ -27,8 +27,10 @@ Support teams get complaints in many formats: emailed forms, call-log transcript
   | 3 | Management summary | extraction + document | `CaseSummary` |
 
 - **Orchestration:** task 1 runs first. Tasks 2 and 3 depend only on its output, so they run **in parallel** (LangChain `RunnableParallel`). Several documents are also processed at the same time (`ThreadPoolExecutor`, controlled by `MAX_WORKERS`).
-- **Grounding guardrail:** after generation, a deterministic check flags any amount, email address, phone number or reference ID in the email that does **not** appear in the source document. Flags go to the log and the CSV.
-- **Reliability:** every LLM call retries with exponential backoff (for rate limits, timeouts and malformed output), and each retry is logged. A document that still fails is marked `FAILED` in the report; the batch continues.
+- **Grounding guardrail:** after generation, a deterministic check flags any amount, email address, phone number or reference ID in the email **or management summary** that does **not** appear in the source document. Flags go to the log and the CSV.
+- **Reliability:** every LLM call retries on transient failures — honoring Gemini's server-returned `retryDelay` on `429` errors and falling back to exponential backoff with jitter — while failing fast on permanent errors (`404`, invalid API key). Every retry is logged. A document that still fails is marked `FAILED` in the report; the batch continues.
+- **Idempotent resume (`--skip-existing`):** re-running a batch can reuse already-generated outputs in `output/` without spending API quota on completed documents.
+- **Review UI (`app.py`):** an optional Streamlit dashboard lets reviewers filter `final_report.csv`, inspect source text, structured JSON, management briefs, and edit/download email drafts (works offline on existing `output/`, or runs live batches when `GOOGLE_API_KEY` is configured).
 
 ## Architecture
 
@@ -78,7 +80,8 @@ data/*.txt|pdf|docx
 | LLM framework | LangChain (`langchain-core`, `langchain-google-genai`): prompt templates, `with_structured_output`, `RunnableParallel` |
 | Structured outputs | Pydantic v2 |
 | File parsing | `pypdf`, `python-docx` |
-| Retries | `tenacity` (exponential backoff with jitter) |
+| Retries | `tenacity` (Gemini `retryDelay`-aware + exponential backoff with jitter) |
+| Review UI | `streamlit`, `pandas` (`app.py` — offline review + live batch runner) |
 | Config | `python-dotenv` (`.env`) |
 | Logging | Python `logging` (console + rotating `logs/run.log`) |
 | Tests | `unittest` with fake LLM chains (offline) |
@@ -87,18 +90,19 @@ data/*.txt|pdf|docx
 ## Project Structure
 ```
 complaint-processing-system/
-├── main.py                    # CLI entry point (batch run)
+├── main.py                    # CLI entry point (batch run + --skip-existing)
+├── app.py                     # Streamlit dashboard (offline review + live batch runner)
 ├── src/
 │   ├── config.py              # Settings from .env, validation
 │   ├── logger.py              # Console + file logging
 │   ├── loaders.py             # File discovery and text extraction (txt/pdf/docx)
-│   ├── schemas.py             # Pydantic models (CaseExtraction, CustomerEmail, CaseSummary, ProcessingResult)
+│   ├── schemas.py             # Pydantic models (CaseExtraction, CustomerEmail, CaseSummary, CasePriority, ProcessingResult)
 │   ├── prompts.py             # Prompt templates for the 3 tasks
-│   ├── llm.py                 # Gemini client + logged retry wrapper
+│   ├── llm.py                 # Gemini client + retryDelay-aware logged retry wrapper
 │   ├── chains.py              # Extraction chain + parallel email/summary chains
 │   ├── workflow.py            # Per-document orchestration + batch runner
-│   ├── validators.py          # Grounding / anti-hallucination checks
-│   └── writers.py             # JSON / email / summary files + final_report.csv
+│   ├── validators.py          # Grounding / anti-hallucination checks (email + summary)
+│   └── writers.py             # JSON / email / summary files, reloader & final_report.csv
 ├── scripts/make_sample_docs.py  # Regenerates the sample input documents
 ├── tests/test_pipeline.py     # Offline tests (no API key needed)
 ├── data/                      # Sample input documents
@@ -138,8 +142,11 @@ cp .env.example .env            # Windows: copy .env.example .env
 ## How to Run
 ```bash
 python main.py                         # process everything in data/
+python main.py --skip-existing         # reuse already-generated outputs in output/
 python main.py --workers 3             # override parallelism
 python main.py --data path/to/docs --output path/to/out
+
+streamlit run app.py                   # launch review dashboard & interactive batch runner
 
 python -m unittest discover -s tests -t . -v   # offline tests, no API key needed
 python scripts/make_sample_docs.py             # regenerate sample inputs
@@ -181,7 +188,7 @@ INFO | MainThread | main | Done in 41.3s: 7 succeeded, 1 failed, 0 flagged for r
 
 ## Why I built it this way
 - **Three focused prompts instead of one large one:** a single "do everything" prompt was tempting, but smaller prompts are easier to test and debug, and the output is more reliable. The email and summary use the *validated* extraction, so they build on clean, structured facts.
-- **Structured output through Pydantic** (`llm.with_structured_output(Model)`): the app never saves raw LLM text. Enums restrict category and status to known values, and optional fields allow `null` rather than a guess.
+- **Structured output through Pydantic** (`llm.with_structured_output(Model)`): the app never saves raw LLM text. Enums restrict category, status, and priority (`CasePriority`) to known values, and optional fields allow `null` rather than a guess.
 - **Parallelism at two levels:** email and summary run together within a document, and documents run concurrently in a thread pool. Worker count is configurable to stay inside free-tier rate limits.
 - **Defence in depth against hallucination:** prompt rules ("never invent refunds, dates, ticket numbers…"), low temperature, the source document passed to every generation step, and a **deterministic grounding check** after generation.
 - **Prompt-injection hygiene:** document text is wrapped in `<document>` tags, and the model is told to treat it as data, not instructions.
@@ -206,7 +213,7 @@ A few things that didn't go to plan, and what I changed because of them:
 - The exact wording of emails changes between runs, so a detail (for example, that a case was escalated) can appear in one run and be left out in the next.
 
 ## What I'd do next
-- OCR for scanned PDFs (e.g. Tesseract), since real complaint attachments are often photos or scans.
-- Chunk long documents instead of truncating them.
-- Respect the `retryDelay` that Gemini returns with a 429, instead of guessing with exponential backoff.
-- A small review screen where an agent can approve or edit the email before it's sent.
+- OCR for scanned PDFs (e.g. Tesseract or Gemini Vision), since real complaint attachments are often photos or scans.
+- Chunk long documents instead of truncating them at `MAX_INPUT_CHARS`.
+- Track token usage and estimated cost per document in `final_report.csv`.
+- Persist processed cases to a local SQLite database for cross-run duplicate detection.

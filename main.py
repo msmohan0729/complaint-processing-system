@@ -24,11 +24,16 @@ logger = logging.getLogger("main")
 
 
 def parse_args() -> argparse.Namespace:
-    """Read the optional command-line overrides for the data folder, output folder and worker count."""
+    """Read the optional command-line overrides for the data folder, output folder, workers, and resume mode."""
     parser = argparse.ArgumentParser(description="AI Customer Complaint & Case Processing System")
     parser.add_argument("--data", help="Folder containing input documents (default: data/)")
     parser.add_argument("--output", help="Folder for generated outputs (default: output/)")
     parser.add_argument("--workers", type=int, help="Documents processed in parallel")
+    parser.add_argument(
+        "--skip-existing",
+        action="store_true",
+        help="Reuse already-generated outputs in output/ instead of re-calling the LLM",
+    )
     return parser.parse_args()
 
 
@@ -64,14 +69,23 @@ def main() -> int:
     workflow = CaseWorkflow(build_chains(settings), settings)
 
     started = time.perf_counter()
-    results = run_batch(workflow, paths, settings.max_workers, on_result=writer.save_result)
+    existing_loader = writer.load_existing_result if args.skip_existing else None
+    results = run_batch(
+        workflow,
+        paths,
+        settings.max_workers,
+        on_result=writer.save_result,
+        existing_loader=existing_loader,
+    )
     report = writer.write_report(results)
 
     ok = sum(r.status == ProcessingStatus.SUCCESS for r in results)
+    reused = sum(r.status == ProcessingStatus.SUCCESS and r.duration_seconds == 0.0 for r in results) if args.skip_existing else 0
     failed = len(results) - ok
     flagged = sum(bool(r.grounding_warnings) for r in results)
-    logger.info("Done in %.1fs: %d succeeded, %d failed, %d flagged for review. Report: %s",
-                time.perf_counter() - started, ok, failed, flagged, report)
+    reused_note = f" ({reused} reused)" if args.skip_existing else ""
+    logger.info("Done in %.1fs: %d succeeded%s, %d failed, %d flagged for review. Report: %s",
+                time.perf_counter() - started, ok, reused_note, failed, flagged, report)
     return 0 if ok else 1
 
 

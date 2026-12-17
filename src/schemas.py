@@ -31,6 +31,15 @@ class CaseStatus(str, Enum):
     CLOSED = "Closed"
 
 
+class CasePriority(str, Enum):
+    """Urgency level assigned to a case for internal operations triage."""
+
+    LOW = "Low"
+    MEDIUM = "Medium"
+    HIGH = "High"
+    CRITICAL = "Critical"
+
+
 class CaseExtraction(BaseModel):
     """Structured facts extracted from one customer document (LLM task 1)."""
 
@@ -97,7 +106,10 @@ class CaseSummary(BaseModel):
     recommended_next_action: str = Field(
         description="Specific, practical next step for the support team."
     )
-    priority: str = Field(description="One of: Low, Medium, High, Critical.")
+    priority: CasePriority = Field(
+        description="Urgency level: Critical (safety/legal), High (escalation/repeat), "
+                    "Medium (standard open), or Low (resolved/simple enquiry)."
+    )
 
 
 class ProcessingStatus(str, Enum):
