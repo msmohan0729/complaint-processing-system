@@ -146,9 +146,25 @@ class WorkflowTests(unittest.TestCase):
                 existing_loader=writer.load_existing_result,
             )
             self.assertEqual(reused_results[0].status, ProcessingStatus.SUCCESS)
-            self.assertEqual(reused_results[0].duration_seconds, 0.0)
+            self.assertTrue(reused_results[0].reused)
             self.assertEqual(reused_results[0].summary.priority, CasePriority.MEDIUM)
             self.assertEqual(reused_results[0].extraction.customer_name, "Test User")
+
+
+    def test_skip_existing_keeps_duration_and_detects_changed_source(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "output"
+            doc = Path(tmp) / "complaint.txt"
+            doc.write_bytes(b"Charged twice.\nPlease help.")
+            writer = OutputWriter(out)
+            result = CaseWorkflow(fake_chains(), fake_settings(out)).process(doc)
+            writer.save_result(result.model_copy(update={"duration_seconds": 2.15}))
+
+            self.assertEqual(writer.load_existing_result(doc).duration_seconds, 2.15)
+            doc.write_bytes(b"Charged twice.\r\nPlease help.")  # only the line endings differ
+            self.assertIsNotNone(writer.load_existing_result(doc))
+            doc.write_bytes(b"Charged three times.\nPlease help.")
+            self.assertIsNone(writer.load_existing_result(doc))
 
 
 class SchemaTests(unittest.TestCase):

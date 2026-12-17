@@ -1,5 +1,7 @@
 {
   "source_file": "complaint_004.docx",
+  "source_sha256": "c6777cd9456309124046dc238e312f686769b89ce35f0c32c362b088c105ad86",
+  "duration_seconds": 1.85,
   "extraction": {
     "customer_name": "Sneha Iyer",
     "email": "sneha.iyer@example.com",

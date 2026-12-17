@@ -13,7 +13,7 @@ from typing import Callable, Optional
 
 from .chains import WorkflowChains
 from .config import Settings
-from .loaders import DocumentLoadError, load_document, output_stem_for
+from .loaders import DocumentLoadError, load_document, output_stem_for, source_fingerprint
 from .schemas import CaseExtraction, ProcessingResult, ProcessingStatus
 from .validators import check_extraction, check_grounding, check_summary_grounding
 
@@ -35,6 +35,7 @@ class CaseWorkflow:
 
         try:
             document = load_document(path, self.settings.max_input_chars)
+            fingerprint = source_fingerprint(path)
             logger.info("[%s] loaded %d characters", path.name, len(document.text))
 
             # Step 1: structured extraction
@@ -64,7 +65,7 @@ class CaseWorkflow:
             return ProcessingResult(
                 source_file=path.name, output_stem=output_stem,
                 status=ProcessingStatus.SUCCESS, extraction=extraction, email=email,
-                summary=summary, grounding_warnings=warnings,
+                summary=summary, grounding_warnings=warnings, source_sha256=fingerprint,
                 duration_seconds=round(time.perf_counter() - started, 2),
             )
 

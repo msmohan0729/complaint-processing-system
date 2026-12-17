@@ -1,5 +1,7 @@
 {
   "source_file": "enquiry_006.docx",
+  "source_sha256": "9876c1ebe8273dbf254bce76eb0941a467c01e2eb90458e70e316fb75f99118e",
+  "duration_seconds": 2.18,
   "extraction": {
     "customer_name": "Karan Singh",
     "email": "karan.singh@example.com",

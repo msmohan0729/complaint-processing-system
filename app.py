@@ -17,9 +17,16 @@ import pandas as pd
 import streamlit as st
 
 from src.config import PROJECT_ROOT, ConfigError, load_settings
-from src.loaders import SUPPORTED_EXTENSIONS, list_documents, load_document, output_stem_for
+from src.loaders import (
+    SUPPORTED_EXTENSIONS,
+    DocumentLoadError,
+    list_documents,
+    load_document,
+    output_stem_for,
+)
 from src.logger import setup_logging
 from src.schemas import ProcessingStatus
+from src.validators import check_grounding
 from src.workflow import CaseWorkflow, run_batch
 from src.writers import OutputWriter
 
@@ -44,7 +51,7 @@ def _load_report(output_dir: Path) -> pd.DataFrame:
 
 
 def _run_pipeline_from_ui(data_dir: Path, output_dir: Path, workers: int, skip_existing: bool) -> None:
-    """Execute the live batch workflow from the UI with friendly error reporting."""
+    """Run the batch from the sidebar and show any configuration error there."""
     try:
         settings = load_settings(str(data_dir), str(output_dir), workers)
     except ConfigError as exc:
@@ -78,9 +85,15 @@ def _run_pipeline_from_ui(data_dir: Path, output_dir: Path, workers: int, skip_e
         )
         writer.write_report(results)
 
+    # Drop the old draft of any reprocessed case, or the editor would keep showing (and could save) it.
+    for r in results:
+        if not r.reused:
+            st.session_state.pop(f"email_{r.output_stem}", None)
+
     ok = sum(r.status == ProcessingStatus.SUCCESS for r in results)
     failed = len(results) - ok
-    st.sidebar.success(f"Batch complete: {ok} succeeded, {failed} failed.")
+    # Shown by render_sidebar after the rerun, which would otherwise wipe it.
+    st.session_state["batch_message"] = f"Batch complete: {ok} succeeded, {failed} failed."
     st.rerun()
 
 
@@ -119,6 +132,8 @@ def render_sidebar() -> tuple[Path, Path]:
     )
     if st.sidebar.button("Run Batch Processing", type="primary", use_container_width=True):
         _run_pipeline_from_ui(data_dir, output_dir, workers, skip_existing)
+    if message := st.session_state.pop("batch_message", None):
+        st.sidebar.success(message)
 
     st.sidebar.caption(
         "Reviewing existing outputs works offline without an API key. "
@@ -128,7 +143,7 @@ def render_sidebar() -> tuple[Path, Path]:
 
 
 def render_kpis(df: pd.DataFrame) -> None:
-    """Display top-level batch KPI cards."""
+    """Show the totals for the batch."""
     total = len(df)
     succeeded = int((df["processing_status"] == "SUCCESS").sum())
     failed = total - succeeded
@@ -153,11 +168,12 @@ def render_case_inspector(row: pd.Series, data_dir: Path, output_dir: Path) -> N
         st.error(f"Processing failed: {row.get('error', 'Unknown error')}")
         return
 
-    warnings_str = str(row.get("grounding_warnings", "")).strip()
-    if warnings_str:
-        st.warning(f"Grounding guardrail flagged items for human review: {warnings_str}")
-    else:
-        st.success("Grounding check passed: 0 unverified amounts, contacts, or reference IDs.")
+    banner = st.empty()  # filled once the current draft has been checked
+    source_text, source_error = "", ""
+    try:
+        source_text = load_document(data_dir / source_file, max_chars=20000).text
+    except DocumentLoadError as exc:
+        source_error = str(exc)
 
     stem = output_stem_for(Path(source_file))
     json_path = output_dir / "structured_data" / f"{stem}.json"
@@ -171,14 +187,28 @@ def render_case_inspector(row: pd.Series, data_dir: Path, output_dir: Path) -> N
     with tab_email:
         email_text = _read_text(email_path)
         edited_email = st.text_area(
-            "Review or edit draft before sending (human-in-the-loop):",
+            "Review or edit the draft before sending:",
             value=email_text,
             height=300,
             key=f"email_{stem}",
         )
+        # Re-check the draft as it is now; keep the saved warnings about the other outputs.
+        warnings = [w for w in str(row["grounding_warnings"]).split("; ") if w and " in email: " not in w]
+        warnings += check_grounding(edited_email, source_text)
+        if not source_text:
+            banner.warning(f"This draft can't be checked against its source document. {source_error}")
+        elif warnings:
+            banner.warning(f"Please review, not found in the source document: {'; '.join(warnings)}")
+        else:
+            banner.success("Grounding check passed: 0 unverified amounts, contacts, or reference IDs.")
+
         col_save, col_dl = st.columns([1, 1])
         if col_save.button("Save Edits to Disk", key=f"save_{stem}"):
             email_path.write_text(edited_email, encoding="utf-8")
+            if source_text and json_path.exists():  # so the next --skip-existing report agrees
+                payload = json.loads(_read_text(json_path))
+                payload["grounding_warnings"] = warnings
+                json_path.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
             st.toast(f"Saved updated draft to {email_path.name}")
         col_dl.download_button(
             "Download Email (.txt)",
@@ -203,25 +233,19 @@ def render_case_inspector(row: pd.Series, data_dir: Path, output_dir: Path) -> N
             st.info("No structured JSON file found.")
 
     with tab_source:
-        src_path = data_dir / source_file
-        if src_path.exists():
-            try:
-                loaded = load_document(src_path, max_chars=20000)
-                st.code(loaded.text, language="text")
-            except Exception as exc:
-                st.error(f"Could not read source document: {exc}")
+        if source_text:
+            st.code(source_text, language="text")
         else:
-            st.info(f"Source file not found in {data_dir}")
+            st.error(source_error)
 
 
 def main() -> None:
-    """Render the complete Streamlit review and batch-execution dashboard."""
+    """Draw the whole page."""
     data_dir, output_dir = render_sidebar()
 
     st.title("AI Customer Complaint & Case Processing System")
     st.caption(
-        "Batch LLM workflow with Pydantic v2 structured outputs, parallel generation, "
-        "deterministic anti-hallucination guardrails, and human-in-the-loop review."
+        "Review processed complaints, edit the email drafts and run new batches."
     )
 
     df = _load_report(output_dir)

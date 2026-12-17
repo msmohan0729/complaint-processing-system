@@ -9,7 +9,7 @@ import re
 from pathlib import Path
 from typing import Optional
 
-from .loaders import output_stem_for
+from .loaders import output_stem_for, source_fingerprint
 from .schemas import (
     CaseExtraction,
     CasePriority,
@@ -48,6 +48,8 @@ class OutputWriter:
 
         structured = {
             "source_file": result.source_file,
+            "source_sha256": result.source_sha256,
+            "duration_seconds": result.duration_seconds,
             "extraction": result.extraction.model_dump(mode="json"),
             "grounding_warnings": result.grounding_warnings,
         }
@@ -75,7 +77,10 @@ class OutputWriter:
         (self.summary_dir / f"{stem}.md").write_text(summary_md, encoding="utf-8")
 
     def load_existing_result(self, path: Path) -> Optional[ProcessingResult]:
-        """Reload a previously saved document's outputs for --skip-existing, or return None if incomplete."""
+        """Reload a previously saved document's outputs for --skip-existing.
+
+        Returns None if they are incomplete or the source document has changed since.
+        """
         stem = output_stem_for(path)
         json_path = self.structured_dir / f"{stem}.json"
         email_path = self.email_dir / f"{stem}.txt"
@@ -85,6 +90,10 @@ class OutputWriter:
 
         try:
             payload = json.loads(json_path.read_text(encoding="utf-8"))
+            fingerprint = source_fingerprint(path)
+            if payload.get("source_sha256") != fingerprint:
+                logger.info("[%s] changed since its last run; reprocessing", path.name)
+                return None
             extraction = CaseExtraction.model_validate(payload["extraction"])
             warnings = list(payload.get("grounding_warnings", []))
 
@@ -120,7 +129,9 @@ class OutputWriter:
                 email=email,
                 summary=summary,
                 grounding_warnings=warnings,
-                duration_seconds=0.0,
+                duration_seconds=payload.get("duration_seconds", 0.0),
+                source_sha256=fingerprint,
+                reused=True,
             )
         except Exception as exc:
             logger.warning("[%s] could not reuse existing output (%s); reprocessing", path.name, exc)

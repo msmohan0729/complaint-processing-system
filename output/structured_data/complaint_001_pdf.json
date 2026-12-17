@@ -1,5 +1,7 @@
 {
   "source_file": "complaint_001.pdf",
+  "source_sha256": "eef1da289741aaa7040a69af5d6cf6e4d12c62d08e573208185fcd153f050950",
+  "duration_seconds": 2.16,
   "extraction": {
     "customer_name": "Priya Raman",
     "email": "priya.raman@example.com",

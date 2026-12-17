@@ -1,5 +1,7 @@
 {
   "source_file": "complaint_007.txt",
+  "source_sha256": "cdefad113f5ddfc4748fd4a34e7f434d3d74ffb1b746157850d0405e668ef2b0",
+  "duration_seconds": 65.03,
   "extraction": {
     "customer_name": "Meera Nair",
     "email": "meera.nair@example.com",

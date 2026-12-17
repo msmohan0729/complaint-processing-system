@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import logging
 from dataclasses import dataclass
 from pathlib import Path
@@ -32,6 +33,12 @@ class LoadedDocument:
 def output_stem_for(path: Path) -> str:
     """complaint_001.pdf -> complaint_001_pdf (avoids clashes between same-named files)."""
     return f"{path.stem}_{path.suffix.lstrip('.').lower()}"
+
+
+def source_fingerprint(path: Path) -> str:
+    """Hash a document's content, so --skip-existing can tell when it has changed."""
+    # Git may check .txt files out with CRLF or LF, so ignore that difference.
+    return hashlib.sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
 
 
 def list_documents(data_dir: Path) -> list[Path]:

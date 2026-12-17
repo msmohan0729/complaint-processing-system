@@ -28,9 +28,9 @@ Support teams get complaints in many formats: emailed forms, call-log transcript
 
 - **Orchestration:** task 1 runs first. Tasks 2 and 3 depend only on its output, so they run **in parallel** (LangChain `RunnableParallel`). Several documents are also processed at the same time (`ThreadPoolExecutor`, controlled by `MAX_WORKERS`).
 - **Grounding guardrail:** after generation, a deterministic check flags any amount, email address, phone number or reference ID in the email **or management summary** that does **not** appear in the source document. Flags go to the log and the CSV.
-- **Reliability:** every LLM call retries on transient failures — honoring Gemini's server-returned `retryDelay` on `429` errors and falling back to exponential backoff with jitter — while failing fast on permanent errors (`404`, invalid API key). Every retry is logged. A document that still fails is marked `FAILED` in the report; the batch continues.
-- **Idempotent resume (`--skip-existing`):** re-running a batch can reuse already-generated outputs in `output/` without spending API quota on completed documents.
-- **Review UI (`app.py`):** an optional Streamlit dashboard lets reviewers filter `final_report.csv`, inspect source text, structured JSON, management briefs, and edit/download email drafts (works offline on existing `output/`, or runs live batches when `GOOGLE_API_KEY` is configured).
+- **Reliability:** temporary errors are retried. On a `429`, the app waits as long as Gemini asks (`retryDelay`); otherwise it uses exponential backoff. Permanent errors (`404`, invalid API key) fail straight away. Every retry is logged. A document that still fails is marked `FAILED` in the report; the batch continues.
+- **Resuming a batch (`--skip-existing`):** re-running a batch can reuse already-generated outputs in `output/` without spending API quota on completed documents. A document whose content has changed since its last run is processed again.
+- **Review UI (`app.py`):** an optional Streamlit dashboard lets reviewers filter `final_report.csv`, inspect source text, structured JSON, management briefs, and edit/download email drafts, which are re-checked against the source as they are edited (works offline on existing `output/`, or runs live batches when `GOOGLE_API_KEY` is configured).
 
 ## Architecture
 
@@ -104,7 +104,7 @@ complaint-processing-system/
 │   ├── validators.py          # Grounding / anti-hallucination checks (email + summary)
 │   └── writers.py             # JSON / email / summary files, reloader & final_report.csv
 ├── scripts/make_sample_docs.py  # Regenerates the sample input documents
-├── tests/test_pipeline.py     # Offline tests (no API key needed)
+├── tests/                     # Offline tests for the pipeline and dashboard (no API key needed)
 ├── data/                      # Sample input documents
 ├── output/                    # Sample output from a real run
 ├── requirements.txt

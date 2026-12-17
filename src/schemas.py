@@ -131,3 +131,5 @@ class ProcessingResult(BaseModel):
     grounding_warnings: list[str] = Field(default_factory=list)
     error: Optional[str] = None
     duration_seconds: float = 0.0
+    source_sha256: str = ""
+    reused: bool = False

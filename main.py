@@ -80,7 +80,7 @@ def main() -> int:
     report = writer.write_report(results)
 
     ok = sum(r.status == ProcessingStatus.SUCCESS for r in results)
-    reused = sum(r.status == ProcessingStatus.SUCCESS and r.duration_seconds == 0.0 for r in results) if args.skip_existing else 0
+    reused = sum(r.reused for r in results)
     failed = len(results) - ok
     flagged = sum(bool(r.grounding_warnings) for r in results)
     reused_note = f" ({reused} reused)" if args.skip_existing else ""

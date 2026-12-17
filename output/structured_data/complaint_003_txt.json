@@ -1,5 +1,7 @@
 {
   "source_file": "complaint_003.txt",
+  "source_sha256": "9e426ab4b9b37eb52dc1c26dff20ba98be8b5e4db9fe46ee1df1cda30d0e41c6",
+  "duration_seconds": 2.15,
   "extraction": {
     "customer_name": "Mr. Ravi Kulkarni",
     "email": null,
